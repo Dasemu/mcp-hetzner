@@ -77,13 +77,41 @@ python -m mcp_hetzner
 python -m mcp_hetzner.server
 ```
 
-The server supports two transport modes:
+The server supports three transport modes:
 - `stdio` (default): Standard I/O transport, typically used with Claude Code
-- `sse`: Server-Sent Events transport, suitable for HTTP clients
+- `sse`: Server-Sent Events transport (legacy HTTP)
+- `streamable-http`: Streamable HTTP transport, for remote MCP clients (see below)
 
 By default, the server runs on `localhost:8080`. You can customize the host and port by:
 1. Setting the `MCP_HOST` and `MCP_PORT` environment variables in your `.env` file
 2. Using the `--port` command line argument (overrides the environment variable)
+
+### Remote HTTP server (remote-mcp-manager)
+
+Besides `stdio` and `sse`, the server supports MCP **Streamable HTTP** (stateless, JSON responses), so it can run as a remote MCP, e.g. installed from this repo with [remote-mcp-manager](https://github.com/Dasemu/remote-mcp-manager):
+
+```bash
+HOST=0.0.0.0 PORT=8080 mcp-hetzner --transport streamable-http
+```
+
+- Endpoint: `POST http://<host>:<port>/mcp` (override with `MCP_HTTP_PATH`).
+- Host/port: `--host`/`--port`, else `HOST`/`PORT`, else `MCP_HOST`/`MCP_PORT`, else `localhost:8080`.
+- Transport default can also be set with `MCP_TRANSPORT` (`stdio`, `sse`, `streamable-http`).
+- The HTTP server has **no authentication of its own** and the Hetzner token gives full control of the project: always put it behind something that authenticates (remote-mcp-manager's bearer-token proxy does), never expose the port publicly by itself.
+
+### Multiple Hetzner projects (`multi_project.py`)
+
+Hetzner API tokens are per project. `multi_project.py` serves every tool for several projects from one MCP server: each tool gets a required `project` argument (an alias), and a new `list_projects` tool lists the configured aliases and whether each has a token (tokens are never returned).
+
+```bash
+HETZNER_PROJECTS='{"prod":"HCLOUD_TOKEN_PROD","dev":"HCLOUD_TOKEN_DEV"}' \
+HCLOUD_TOKEN_PROD=... HCLOUD_TOKEN_DEV=... \
+HOST=0.0.0.0 PORT=8080 python multi_project.py
+```
+
+`HETZNER_PROJECTS` maps each alias to the **name** of the env var holding its token, so the tokens themselves stay in their own variables. It always uses the Streamable HTTP transport (same host/port/path variables as above). A `Dockerfile` that runs it is included too.
+
+**Installing it in remote-mcp-manager:** install from this repo's URL. Nixpacks builds it with Python 3.12 and starts `python multi_project.py` (see `nixpacks.toml`; change the start command to `python -m mcp_hetzner --transport streamable-http` for the single-token server). Keep the manager's defaults (port env var `PORT`, host env var `HOST`, path `/mcp`), set `HETZNER_PROJECTS` and one token variable per project (add or rename variables in the installation's env if your aliases differ from `.env.example`), and deploy. Then use the manager's `https://<your-domain>/mcp/<slug>` URL with its bearer token in your MCP client.
 
 ### Using with Claude Code
 

@@ -32,20 +32,40 @@ from mcp.server.fastmcp import FastMCP
 # Load environment variables
 dotenv.load_dotenv()
 
+def _env(*names: str) -> str | None:
+    """Return the first of the given environment variables that is set and non-empty."""
+    for name in names:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return None
+
+
 # Check if Hetzner Cloud API token is configured
-HCLOUD_TOKEN = os.environ.get("HCLOUD_TOKEN")
+HCLOUD_TOKEN = _env("HCLOUD_TOKEN")
 if not HCLOUD_TOKEN:
-    print("Error: HCLOUD_TOKEN environment variable not set. Please add it to your .env file.")
+    # stderr, not stdout: on the stdio transport stdout carries the MCP protocol itself.
+    print("Error: HCLOUD_TOKEN environment variable not set. Please add it to your .env file.", file=sys.stderr)
     sys.exit(1)
 
 # Create Hetzner Cloud client
 client = Client(token=HCLOUD_TOKEN)
 
-# Create MCP server with server configuration
+# HOST/PORT are what container platforms (e.g. remote-mcp-manager) inject; MCP_HOST/MCP_PORT
+# are this project's own names and still work.
+DEFAULT_HOST = _env("HOST", "MCP_HOST") or "localhost"
+DEFAULT_PORT = int(_env("PORT", "MCP_PORT") or 8080)
+
+# Create MCP server with server configuration.
+# streamable-http is served statelessly with plain JSON responses at MCP_HTTP_PATH (default
+# /mcp): no in-memory sessions, so any request can be served, also after a restart.
 mcp = FastMCP(
     "Hetzner Cloud",
-    host=os.environ.get("MCP_HOST", "localhost"),
-    port=int(os.environ.get("MCP_PORT", 8080))
+    host=DEFAULT_HOST,
+    port=DEFAULT_PORT,
+    streamable_http_path=_env("MCP_HTTP_PATH") or "/mcp",
+    stateless_http=True,
+    json_response=True,
 )
 
 # Helper function to convert Server object to dict
@@ -1305,40 +1325,57 @@ def delete_ssh_key(params: SSHKeyIdParam) -> Dict[str, Any]:
     except Exception as e:
         return {"error": f"Failed to delete SSH key: {str(e)}"}
 
-def start_server(transport="stdio", port=None):
+TRANSPORTS = ("stdio", "sse", "streamable-http")
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def start_server(transport="stdio", port=None, host=None):
     """Start the MCP server.
-    
+
     Args:
-        transport: The transport to use (stdio or sse)
+        transport: The transport to use (stdio, sse or streamable-http)
         port: Optional port override
+        host: Optional host override
     """
-    host = os.environ.get("MCP_HOST", "localhost")
-    if port is None:
-        port = int(os.environ.get("MCP_PORT", 8080))
-    else:
-        port = int(port)
-        
-    # Update the server port if it was specified
-    mcp.port = port
-    
-    print(f"Starting Hetzner Cloud MCP server on {host}:{port} using {transport} transport")
+    if port is not None:
+        mcp.settings.port = int(port)
+    if host is not None:
+        mcp.settings.host = host
+        # FastMCP turns on DNS-rebinding protection (only localhost Host headers allowed)
+        # when it is constructed with a local host; drop it when binding elsewhere.
+        if host not in LOCAL_HOSTS:
+            mcp.settings.transport_security = None
+
+    if transport != "stdio":
+        print(
+            f"Starting Hetzner Cloud MCP server on {mcp.settings.host}:{mcp.settings.port} using {transport} transport",
+            file=sys.stderr,
+        )
     # Run the server - this is a synchronous function that will block until the server stops
     mcp.run(transport=transport)
+
 
 def main():
     """Entry point for the package."""
     import argparse
-    
+
+    default_transport = _env("MCP_TRANSPORT") or "stdio"
+    if default_transport not in TRANSPORTS:
+        default_transport = "stdio"
+
     # Parse command line arguments
     parser = argparse.ArgumentParser(description="Hetzner Cloud MCP Server")
-    parser.add_argument("--transport", choices=["stdio", "sse"], default="stdio",
-                        help="Transport to use (stdio or sse, default: stdio)")
-    parser.add_argument("--port", type=int, 
-                        help="Port to use (overrides MCP_PORT environment variable)")
+    parser.add_argument("--transport", choices=TRANSPORTS, default=default_transport,
+                        help="Transport to use (default: $MCP_TRANSPORT or stdio)")
+    parser.add_argument("--port", type=int,
+                        help="Port to use (overrides PORT / MCP_PORT environment variables)")
+    parser.add_argument("--host",
+                        help="Host to bind (overrides HOST / MCP_HOST environment variables)")
     args = parser.parse_args()
-    
+
     # Run the MCP server - this is a blocking call
-    start_server(transport=args.transport, port=args.port)
+    start_server(transport=args.transport, port=args.port, host=args.host)
+
 
 if __name__ == "__main__":
     main()

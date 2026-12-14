@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-hetzner"
-version = "0.1.0"
+version = "0.2.0"
 description = "A Model Context Protocol (MCP) server for Hetzner Cloud API"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,7 +19,8 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "mcp",
+    # mcp 2.x renamed FastMCP to MCPServer and changed its API; this code targets 1.x.
+    "mcp>=1.10,<2",
     "hcloud>=1.24.0",
     "python-dotenv>=1.0.0",
 ]
