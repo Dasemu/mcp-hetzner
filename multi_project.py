@@ -49,7 +49,16 @@ class ClientProxy:
         return getattr(current_client.get(), name)
 
 upstream.client = ClientProxy()
-mcp = FastMCP("Hetzner Cloud Multi-Project", host=os.environ.get("MCP_HOST", "0.0.0.0"), port=int(os.environ.get("MCP_PORT", "8080")))
+# HOST/PORT are injected by remote-mcp-manager; MCP_HOST/MCP_PORT still work. Stateless JSON
+# responses at MCP_HTTP_PATH (default /mcp), same as `python -m mcp_hetzner --transport streamable-http`.
+mcp = FastMCP(
+    "Hetzner Cloud Multi-Project",
+    host=upstream._env("HOST", "MCP_HOST") or "0.0.0.0",
+    port=int(upstream._env("PORT", "MCP_PORT") or 8080),
+    streamable_http_path=upstream._env("MCP_HTTP_PATH") or "/mcp",
+    stateless_http=True,
+    json_response=True,
+)
 
 @mcp.tool()
 def list_projects() -> dict:

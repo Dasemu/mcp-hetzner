@@ -1,8 +1,9 @@
 # Build/run config for Nixpacks (used by remote-mcp-manager).
-# The server speaks MCP over Streamable HTTP on $HOST:$PORT at /mcp.
+# Runs the multi-project server (multi_project.py): MCP over Streamable HTTP on $HOST:$PORT at /mcp.
+# For the single-token server use: python -m mcp_hetzner --transport streamable-http
 
 [variables]
 NIXPACKS_PYTHON_VERSION = "3.12"
 
 [start]
-cmd = "python -m mcp_hetzner --transport streamable-http"
+cmd = "python multi_project.py"
