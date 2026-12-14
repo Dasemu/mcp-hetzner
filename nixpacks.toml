@@ -1,0 +1,8 @@
+# Build/run config for Nixpacks (used by remote-mcp-manager).
+# The server speaks MCP over Streamable HTTP on $HOST:$PORT at /mcp.
+
+[variables]
+NIXPACKS_PYTHON_VERSION = "3.12"
+
+[start]
+cmd = "python -m mcp_hetzner --transport streamable-http"
