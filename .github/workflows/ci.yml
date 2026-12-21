@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install
+        run: pip install -e .
+
+      # No linter or tests configured: byte-compile every module, then import the multi-project server.
+      - name: Compile check
+        run: python -m compileall -q mcp_hetzner multi_project.py
+
+      - name: Import check
+        run: HETZNER_PROJECTS='{"ci":"HCLOUD_TOKEN_CI"}' HCLOUD_TOKEN_CI=x python -c "import multi_project"
