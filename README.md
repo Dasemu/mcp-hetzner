@@ -4,6 +4,11 @@ A Model Context Protocol (MCP) server for interacting with the Hetzner Cloud API
 
 ![MCP Hetzner Demo](media/mcp-hetzner.gif)
 
+> Fork of [dkruyt/mcp-hetzner](https://github.com/dkruyt/mcp-hetzner) extended with a Streamable HTTP
+> transport and a multi-project server (`multi_project.py`) so it can run under
+> [remote-mcp-manager](https://github.com/Dasemu/remote-mcp-manager). See
+> [Remote HTTP server](#remote-http-server-remote-mcp-manager).
+
 ## Features
 
 - List, create, and manage Hetzner Cloud servers
@@ -27,7 +32,7 @@ A Model Context Protocol (MCP) server for interacting with the Hetzner Cloud API
 1. Clone this repository:
 
 ```bash
-git clone https://github.com/dkruyt/mcp-hetzner.git
+git clone https://github.com/Dasemu/mcp-hetzner.git
 cd mcp-hetzner
 ```
 
@@ -47,7 +52,7 @@ HCLOUD_TOKEN=your_hetzner_cloud_api_token_here
 
 ```bash
 # Install directly from the repository
-pip install git+https://github.com/dkruyt/mcp-hetzner.git
+pip install git+https://github.com/Dasemu/mcp-hetzner.git
 ```
 
 After installing as a package, create a `.env` file in your working directory with your Hetzner Cloud API token.

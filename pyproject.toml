@@ -29,8 +29,8 @@ dependencies = [
 packages = ["mcp_hetzner"]
 
 [project.urls]
-"Homepage" = "https://github.com/denniskruyt/mcp-hetzner"
-"Bug Tracker" = "https://github.com/denniskruyt/mcp-hetzner/issues"
+"Homepage" = "https://github.com/Dasemu/mcp-hetzner"
+"Bug Tracker" = "https://github.com/Dasemu/mcp-hetzner/issues"
 
 [project.scripts]
 mcp-hetzner = "mcp_hetzner.server:main"
