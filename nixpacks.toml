@@ -5,5 +5,14 @@
 [variables]
 NIXPACKS_PYTHON_VERSION = "3.12"
 
+# The default install phase only copies pyproject.toml, so `pip install .` fails
+# (package directory 'mcp_hetzner' missing). Create the venv there and install the
+# project in the build phase, which has the full source tree.
+[phases.install]
+cmds = ["python -m venv --copies /opt/venv", ". /opt/venv/bin/activate && pip install --upgrade pip"]
+
+[phases.build]
+cmds = [". /opt/venv/bin/activate && pip install ."]
+
 [start]
-cmd = "python multi_project.py"
+cmd = "/opt/venv/bin/python multi_project.py"
