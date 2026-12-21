@@ -25,5 +25,22 @@ Run by remote-mcp-manager (Nixpacks, `nixpacks.toml`; it injects `PORT`/`HOST` a
 projects: never expose its port directly.
 
 ## Git workflow
-Not yet bootstrapped to the `development`/`main` workflow (no CI, no `development` branch): work on a
-`feat/*` or `fix/*` branch and open a PR against `main`.
+
+```
+feat/* ─┐
+fix/*  ─┴─► development ──(release PR)──► main
+                            hotfix/* ───► main
+```
+
+- `main` holds released code; `development` is the integration branch (to be created, see below).
+  Both are to be protected: no deletion, no force push, no direct commits; changes land only through
+  PRs with green CI (job `ci`).
+- New work: `feat/<topic>` or `fix/<topic>` from `development`, PR into `development` (never `claude/*`).
+  Urgent production fix: `hotfix/<topic>` from `main`, PR into `main`. Release: PR `development` → `main`, merge commit only.
+- Quick checks: `bash .github/scripts/ci.sh quick`; full CI: `bash .github/scripts/ci.sh full`.
+- Versioning is automatic (`.github/workflows/version.yml`, needs the `DEPLOY_KEY` secret); files with the version are
+  listed in `.github/version-files`. Never edit the version by hand. Leave `version-bot` commits alone.
+- Hooks in `.claude/` block commits when quick CI fails or the branch name is wrong, block pushes to protected
+  branches and run full CI before finishing.
+- Status: workflows and hooks are bootstrapped; the `development` branch, the branch ruleset and the `DEPLOY_KEY`
+  are pending on the forge. Until then PRs target `main`.
