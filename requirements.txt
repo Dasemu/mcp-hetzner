@@ -1,0 +1,6 @@
+# Nixpacks installs from this file. Without it, Nixpacks falls back to `pip install .`
+# before copying the source, which fails ("package directory 'mcp_hetzner' does not exist").
+# Keep in sync with [project.dependencies] in pyproject.toml.
+mcp>=1.10,<2
+hcloud>=1.24.0
+python-dotenv>=1.0.0
